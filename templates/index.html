@@ -137,7 +137,7 @@
                 <span class="quick-icon mono">U</span>
                 <span class="quick-copy">
                   <strong>URL analysis</strong>
-                  <small>Inspect link structure</small>
+                  <small>Safe, SSRF-protected inspection</small>
                 </span>
                 <span class="quick-arrow mono">→</span>
               </button>
@@ -168,7 +168,7 @@
                   <path class="wave-line" d="M0 17L10 17L16 15L20 22L25 11L31 18L38 17L45 17L51 13L57 24L63 9L69 19L76 17L85 17L91 15L96 21L101 12L108 18L116 18L123 16L129 25L134 8L141 17L150 17L157 14L162 20L168 13L175 18L183 18L190 16L196 22L202 11L208 17L215 17L220 17"/>
                   <path class="wave-accent" d="M0 17L46 17L52 13L58 25L64 9L70 19L76 17L130 17L136 7L142 18L149 17L196 17L202 22L209 11L220 17"/>
                 </svg>
-                <p class="footnote">All processing happens locally. No URLs are opened, no data leaves this machine.</p>
+                <p class="footnote">Message and network analysis stay local. URL analysis makes bounded, SSRF-protected requests only when asked, and never executes scripts.</p>
               </div>
             </div>
           </section>
@@ -218,10 +218,10 @@
         <div class="module-header">
           <div>
             <p class="eyebrow">Module 03 / Link analysis</p>
-            <h2 id="url-title">URL threat analysis</h2>
-            <p class="muted">Inspect a link without opening it. The analyser checks host structure, obfuscation tricks, ports, schemes, and redirect patterns.</p>
+            <h2 id="url-title">URL &amp; phishing analysis</h2>
+            <p class="muted">Validate a link, check DNS and reachability, inspect TLS and security headers, compare domains against known brands, and optionally query a reputation provider. Live requests are SSRF-protected and bounded.</p>
           </div>
-          <span class="module-badge mono">NO VISIT</span>
+          <span class="module-badge mono">SAFE FETCH</span>
         </div>
 
         <div class="workbench">
@@ -242,7 +242,7 @@
                   <span>Analyse URL</span>
                 </button>
               </div>
-              <p class="field-note">The URL is parsed as text only. It is never requested, resolved, or opened.</p>
+              <p class="field-note">Only HTTP/HTTPS is accepted. Private, loopback and internal addresses are blocked. Redirects are validated hop by hop, JavaScript is never executed, and forms are never submitted. Unreachable sites are not treated as malicious.</p>
             </form>
           </section>
 
@@ -250,7 +250,7 @@
             <div class="empty-state">
               <span class="empty-mark mono">[ ]</span>
               <p>Awaiting input</p>
-              <span class="muted">Enter a URL to review structural risk indicators. No network request is made.</span>
+              <span class="muted">Enter a URL to review domain similarity, DNS, reachability, TLS, headers, page metadata and threat intelligence. No JavaScript is executed.</span>
             </div>
           </section>
         </div>

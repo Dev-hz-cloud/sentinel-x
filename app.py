@@ -9,6 +9,7 @@ from flask import Flask, jsonify, render_template, request
 import database
 import detection
 import network_analysis
+import url_analysis
 
 MAX_CSV_BYTES = 2 * 1024 * 1024
 
@@ -68,7 +69,7 @@ def api_analyze_url():
         return jsonify(error="Enter a URL to analyse."), 400
 
     try:
-        result = detection.analyze_url(url)
+        result = url_analysis.analyze_url(url)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
 

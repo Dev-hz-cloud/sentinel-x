@@ -34,7 +34,7 @@
       "or your account will be permanently suspended. Click here to confirm your identity. " +
       "Dear customer, this is your final notice. — PayPal Security Team",
     url:
-      "http://192.168.44.7:8080/paypal/secure-login/verify-account?redirect=http://bit.ly/x",
+      "http://facebook.example.com/secure-login/verify-account?redirect=http://bit.ly/x",
   };
 
   const MODULE_LABELS = {
@@ -69,15 +69,580 @@
   }
 
   function toneFor(classification) {
+    if (classification === "Critical Risk") return "critical";
     if (classification === "High Risk") return "high";
-    if (classification === "Suspicious") return "medium";
-    return "low";
+    if (classification === "Medium Risk" || classification === "Suspicious") return "medium";
+    if (classification === "Low Risk" || classification === "Safe") return "low";
+    return "unknown";
   }
 
   function riskHeadline(classification) {
+    if (classification === "Critical Risk") return "Critical threat indicators detected";
     if (classification === "High Risk") return "Immediate review recommended";
-    if (classification === "Suspicious") return "Manual verification advised";
+    if (classification === "Medium Risk" || classification === "Suspicious") {
+      return "Manual verification advised";
+    }
+    if (classification === "Unknown") return "Insufficient information";
     return "No strong indicators detected";
+  }
+
+  const RISK_LABELS = {
+    critical: "Critical",
+    high: "High",
+    medium: "Medium",
+    low: "Low",
+    info: "Info",
+  };
+
+  const CATEGORY_LABELS = {
+    similarity: "Domain similarity & brand impersonation",
+    url: "URL structure",
+    dns: "DNS & destination safety",
+    reachability: "Reachability & redirects",
+    https: "HTTPS",
+    certificate: "TLS certificate",
+    headers: "Security headers & cookies",
+    content: "Website inspection",
+    reputation: "Threat intelligence",
+  };
+
+  function humanDnsStatus(status) {
+    return (
+      {
+        resolved: "Resolved",
+        failed: "No DNS record",
+        blocked: "Blocked",
+        not_checked: "Not checked",
+      }[status] || status || "Unknown"
+    );
+  }
+
+  function humanReachStatus(status) {
+    return (
+      {
+        reachable: "Reachable",
+        http_error: "HTTP error",
+        dns_failure: "DNS failure",
+        timeout: "Timed out",
+        unreachable: "Unreachable",
+        blocked: "Blocked",
+        tls_error: "TLS error",
+        invalid_redirect: "Unsafe redirect",
+        too_many_redirects: "Too many redirects",
+        not_checked: "Not checked",
+      }[status] || status || "Unknown"
+    );
+  }
+
+  function humanReputationStatus(status) {
+    return (
+      {
+        clean: "Clean",
+        malicious: "Threat match",
+        unavailable: "Unavailable",
+        not_configured: "Not configured",
+        inconclusive: "Inconclusive",
+        not_checked: "Not checked",
+      }[status] || status || "Unknown"
+    );
+  }
+
+  function safeText(value, fallback = "—") {
+    const text = String(value ?? "").trim();
+    return text || fallback;
+  }
+
+  function statusTone(status) {
+    if (["resolved", "reachable"].includes(status)) return "low";
+    if (status === "clean") return "low";
+    if (status === "malicious") return "critical";
+    if (["tls_error", "invalid_redirect"].includes(status)) return "high";
+    if (["failed", "unreachable", "timeout", "http_error"].includes(status)) return "medium";
+    if (["blocked", "not_configured", "unavailable", "inconclusive"].includes(status)) {
+      return "unknown";
+    }
+    return "unknown";
+  }
+
+  function summaryTile(label, value, tone, note) {
+    return `
+      <div class="url-summary-tile">
+        <span>${escapeHtml(label)}</span>
+        <strong class="tone-${escapeHtml(tone || "unknown")}">${escapeHtml(value)}</strong>
+        ${note ? `<small>${escapeHtml(note)}</small>` : ""}
+      </div>
+    `;
+  }
+
+  function detailRow(label, value, tone) {
+    return `
+      <div class="detail-row">
+        <span>${escapeHtml(label)}</span>
+        <strong${tone ? ` class="tone-${escapeHtml(tone)}"` : ""}>${escapeHtml(safeText(value))}</strong>
+      </div>
+    `;
+  }
+
+  function urlPanel(index, title, summary, body, open = false) {
+    return `
+      <details class="analysis-block"${open ? " open" : ""}>
+        <summary>
+          <span class="analysis-index mono">${escapeHtml(index)}</span>
+          <span class="analysis-title">${escapeHtml(title)}</span>
+          <span class="analysis-summary">${escapeHtml(summary)}</span>
+          <span class="analysis-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="analysis-body">${body}</div>
+      </details>
+    `;
+  }
+
+  function renderFindingCard(finding) {
+    const level = String(finding.risk_level || "info").toLowerCase();
+    const label = RISK_LABELS[level] || "Info";
+    return `
+      <article class="finding-card risk-${escapeHtml(level)}">
+        <div class="finding-head">
+          <span class="finding-dot"></span>
+          <span class="finding-check">${escapeHtml(safeText(finding.check, "Check"))}</span>
+          <span class="finding-risk ${escapeHtml(level)}">${escapeHtml(label)}</span>
+        </div>
+        <p class="finding-result">${escapeHtml(safeText(finding.result))}</p>
+        <dl class="finding-meta">
+          <div><dt>Why</dt><dd>${escapeHtml(safeText(finding.reason))}</dd></div>
+          <div><dt>Evidence</dt><dd>${escapeHtml(safeText(finding.evidence))}</dd></div>
+          <div><dt>Suggested action</dt><dd>${escapeHtml(safeText(finding.action))}</dd></div>
+        </dl>
+      </article>
+    `;
+  }
+
+  function renderFindingsByCategory(findings) {
+    if (!findings.length) {
+      return `<div class="explanation-box muted">No findings were produced.</div>`;
+    }
+    const groups = new Map();
+    findings.forEach((finding) => {
+      const category = String(finding.category || "url");
+      if (!groups.has(category)) groups.set(category, []);
+      groups.get(category).push(finding);
+    });
+    const order = [
+      "similarity",
+      "reputation",
+      "content",
+      "certificate",
+      "https",
+      "headers",
+      "reachability",
+      "dns",
+      "url",
+    ];
+    const categories = Array.from(groups.keys()).sort((a, b) => {
+      const ia = order.indexOf(a);
+      const ib = order.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    return categories
+      .map((category) => {
+        const items = groups.get(category);
+        const high = items.filter((item) => ["high", "critical"].includes(item.risk_level)).length;
+        return `
+          <div class="finding-group">
+            <h5>${escapeHtml(CATEGORY_LABELS[category] || category)} <span class="mono">${items.length}${high ? ` · ${high} high` : ""}</span></h5>
+            <div class="finding-stack">
+              ${items.map(renderFindingCard).join("")}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderSimilarityPanel(similarity) {
+    const candidates = Array.isArray(similarity.candidates) ? similarity.candidates : [];
+    const punycode = similarity.punycode || {};
+    const official = Array.isArray(similarity.official_matches) ? similarity.official_matches : [];
+    let rows = detailRow("Registrable domain", similarity.registrable_domain);
+    rows += detailRow(
+      "Official brand domain",
+      similarity.is_official ? "Yes" : "No",
+      similarity.is_official ? "low" : "unknown"
+    );
+    if (official.length) {
+      rows += detailRow(
+        "Matched brand",
+        official.map((item) => `${item.brand} · ${item.official_domain}`).join(", ")
+      );
+    }
+    if (punycode.present) {
+      const decoded = (punycode.decoded_labels || [])
+        .map((item) => `${item.label} → ${item.decoded || "?"}`)
+        .join(", ");
+      rows += detailRow("Punycode", decoded || "Present");
+    }
+    if ((similarity.lookalike_characters || []).length) {
+      rows += detailRow("Look-alike characters", similarity.lookalike_characters.join(" "));
+    }
+    const candidateMarkup = candidates.length
+      ? `<div class="candidate-list">
+          ${candidates
+            .map(
+              (candidate) => `
+                <div class="candidate-row">
+                  <span class="candidate-kind">${escapeHtml(String(candidate.kind || "").replace(/_/g, " "))}</span>
+                  <strong>${escapeHtml(safeText(candidate.candidate))}</strong>
+                  <span class="muted">vs ${escapeHtml(safeText(candidate.official_domain))}</span>
+                  <span class="candidate-distance mono">distance ${escapeHtml(String(candidate.distance ?? "—"))}</span>
+                </div>
+                <p class="candidate-explanation">${escapeHtml(safeText(candidate.explanation))}</p>
+              `
+            )
+            .join("")}
+        </div>`
+      : `<div class="explanation-box muted">No edit-distance or brand-token similarity matches were found for the small built-in brand list.</div>`;
+    return urlPanel(
+      "01",
+      "Domain & similarity",
+      similarity.is_official ? "Official brand domain" : candidates.length ? `${candidates.length} similarity match(es)` : "No similarity match",
+      `${rows}${candidateMarkup}`,
+      true
+    );
+  }
+
+  function renderNetworkStatusPanel(dns, reachability) {
+    const a = Array.isArray(dns.a) ? dns.a : [];
+    const aaaa = Array.isArray(dns.aaaa) ? dns.aaaa : [];
+    const redirects = Array.isArray(reachability.redirects) ? reachability.redirects : [];
+    let body = detailRow("DNS status", humanDnsStatus(dns.status), statusTone(dns.status));
+    body += detailRow("A records", a.length ? a.join(", ") : "None");
+    body += detailRow("AAAA records", aaaa.length ? aaaa.join(", ") : "None");
+    if (dns.error) body += detailRow("DNS note", dns.error);
+    body += detailRow(
+      "Reachability",
+      humanReachStatus(reachability.status),
+      statusTone(reachability.status)
+    );
+    if (reachability.http_status != null) {
+      body += detailRow("HTTP status", `${reachability.http_status} ${reachability.reason || ""}`.trim());
+    }
+    body += detailRow("Final URL", reachability.final_url);
+    if (reachability.elapsed_ms != null) {
+      body += detailRow("Request time", `${reachability.elapsed_ms} ms`);
+    }
+    if (reachability.error) body += detailRow("Network note", reachability.error);
+    if (redirects.length) {
+      body += `
+        <div class="redirect-chain">
+          <span class="mono">REDIRECT CHAIN</span>
+          ${redirects
+            .map(
+              (hop) =>
+                `<div class="redirect-hop mono">${escapeHtml(String(hop.status))} · ${escapeHtml(
+                  safeText(hop.from)
+                )} → ${escapeHtml(safeText(hop.to))}</div>`
+            )
+            .join("")}
+        </div>
+      `;
+    }
+    body += `<div class="analysis-note">An unreachable or unresolvable site is not automatically malicious. DNS and HTTP results describe availability, not intent.</div>`;
+    return urlPanel(
+      "02",
+      "DNS & reachability",
+      `${humanDnsStatus(dns.status)} · ${humanReachStatus(reachability.status)}`,
+      body,
+      true
+    );
+  }
+
+  function renderHttpsPanel(https, cert) {
+    let body = detailRow(
+      "HTTPS availability",
+      https.available === true ? "Available" : https.available === false ? "Unavailable" : "Not verified",
+      https.available === true ? "low" : https.available === false ? "medium" : "unknown"
+    );
+    body += detailRow("Scheme used", https.scheme_used);
+    if (https.note) body += detailRow("HTTPS note", https.note);
+    body += detailRow(
+      "Certificate",
+      cert.valid === true ? "Valid" : cert.checked ? "Invalid / not trusted" : "Not checked",
+      cert.valid === true ? "low" : cert.checked ? "high" : "unknown"
+    );
+    if (cert.expires_at) body += detailRow("Expires", cert.expires_at);
+    if (cert.days_remaining != null) body += detailRow("Days remaining", cert.days_remaining);
+    if (cert.issuer) body += detailRow("Issuer", cert.issuer);
+    if (cert.subject) body += detailRow("Subject", cert.subject);
+    if (cert.tls_version) body += detailRow("TLS version", cert.tls_version);
+    if (cert.cipher) body += detailRow("Cipher", cert.cipher);
+    if (cert.error) body += detailRow("Certificate error", cert.error);
+    body += `<div class="analysis-note">A valid certificate proves the connection is encrypted to that hostname; it does not prove the site is trustworthy.</div>`;
+    return urlPanel(
+      "03",
+      "HTTPS & certificate",
+      https.available === true ? "HTTPS available" : https.checked ? "HTTPS not trusted" : "Not checked",
+      body,
+      true
+    );
+  }
+
+  function renderInspectionPanel(inspection) {
+    let body = "";
+    if (!inspection.fetched) {
+      body = `<div class="explanation-box muted">${escapeHtml(
+        inspection.note || "The page body was not available for inspection."
+      )}</div>`;
+      return urlPanel("04", "Website inspection", "No page body", body);
+    }
+    body += detailRow("Page title", inspection.title);
+    body += detailRow("Description", inspection.description);
+    body += detailRow("Content type", inspection.content_type);
+    body += detailRow(
+      "Login form",
+      inspection.login_form ? `Yes · ${inspection.password_fields} password field(s)` : "Not observed",
+      inspection.login_form ? "medium" : "unknown"
+    );
+    body += detailRow(
+      "Form destination",
+      inspection.external_form ? "External host observed" : "Same host / not observed",
+      inspection.external_form ? "medium" : "low"
+    );
+    body += detailRow("Scripts (not executed)", inspection.scripts);
+    body += detailRow("Iframes", inspection.iframes);
+    body += detailRow("Body bytes read", inspection.body_bytes);
+    if (inspection.form_actions && inspection.form_actions.length) {
+      body += detailRow("Form actions", inspection.form_actions.join(" · "));
+    }
+    const metadata = inspection.metadata || {};
+    const metaKeys = Object.keys(metadata);
+    if (metaKeys.length) {
+      body += `
+        <div class="metadata-list">
+          ${metaKeys
+            .slice(0, 8)
+            .map(
+              (key) =>
+                `<div class="metadata-row"><span>${escapeHtml(key)}</span><strong>${escapeHtml(
+                  String(metadata[key]).slice(0, 200)
+                )}</strong></div>`
+            )
+            .join("")}
+        </div>
+      `;
+    }
+    body += `<div class="analysis-note">Downloaded JavaScript is never executed. Forms are never submitted and no credentials are entered.</div>`;
+    return urlPanel(
+      "04",
+      "Website inspection",
+      inspection.title ? inspection.title.slice(0, 60) : "Fetched, no title",
+      body
+    );
+  }
+
+  function renderHeaderPanel(security) {
+    const headers = security.headers || {};
+    if (!security.available) {
+      return urlPanel(
+        "05",
+        "Security headers",
+        "Not observed",
+        `<div class="explanation-box muted">No response headers were available because the live request did not complete.</div>`
+      );
+    }
+    const checks = [
+      ["strict_transport_security", "HSTS", "hsts"],
+      ["content_security_policy", "Content-Security-Policy", "csp"],
+      ["x_content_type_options", "X-Content-Type-Options", "xcto"],
+      ["x_frame_options", "X-Frame-Options", "xfo"],
+      ["referrer_policy", "Referrer-Policy", "referrer"],
+    ];
+    const body = checks
+      .map(([key, label, kind]) => {
+        const item = headers[key] || {};
+        const applicable = item.applicable !== false;
+        let present = item.present;
+        let detail = item.value || "";
+        if (kind === "xfo" && !present) {
+          const csp = headers.content_security_policy || {};
+          if (csp.frame_ancestors) {
+            present = true;
+            detail = "Provided via CSP frame-ancestors";
+          }
+        }
+        const statusLabel = !applicable
+          ? "Not applicable over HTTP"
+          : present
+          ? "Present"
+          : "Missing";
+        const tone = !applicable ? "unknown" : present ? "low" : "medium";
+        return `
+          <div class="header-check">
+            <div class="header-check-head">
+              <span>${escapeHtml(label)}</span>
+              <span class="header-state tone-${tone}">${escapeHtml(statusLabel)}</span>
+            </div>
+            ${detail ? `<p class="header-value mono">${escapeHtml(String(detail).slice(0, 180))}</p>` : ""}
+          </div>
+        `;
+      })
+      .join("");
+    const cookies = security.cookies || {};
+    const cookieMarkup = cookies.observed
+      ? `
+        <div class="cookie-summary">
+          <span class="mono">COOKIES OBSERVED · ${escapeHtml(String(cookies.observed))}</span>
+          <span>Secure ${escapeHtml(String(cookies.secure))} · HttpOnly ${escapeHtml(String(cookies.httponly))} · SameSite ${escapeHtml(String(cookies.samesite))}</span>
+          ${
+            (cookies.issues || []).length
+              ? `<ul class="cookie-issues">${cookies.issues
+                  .map((issue) => `<li>${escapeHtml(issue)}</li>`)
+                  .join("")}</ul>`
+              : ""
+          }
+        </div>
+      `
+      : `<div class="analysis-note">No cookies were observed on this response.</div>`;
+    const missing = checks.filter(([key, , kind]) => {
+      const item = headers[key] || {};
+      if (item.applicable === false) return false;
+      if (kind === "xfo") {
+        return !item.present && !(headers.content_security_policy || {}).frame_ancestors;
+      }
+      return !item.present;
+    }).length;
+    return urlPanel(
+      "05",
+      "Security headers & cookies",
+      missing ? `${missing} header(s) missing` : "Main headers present",
+      `${body}${cookieMarkup}<div class="analysis-note">These checks describe observable configuration, not whether the website is secure overall.</div>`
+    );
+  }
+
+  function renderReputationPanel(reputation) {
+    let body = detailRow("Provider", reputation.provider);
+    body += detailRow("Source", reputation.source);
+    body += detailRow(
+      "Status",
+      humanReputationStatus(reputation.status),
+      statusTone(reputation.status)
+    );
+    if (reputation.error) body += detailRow("Provider note", reputation.error);
+    if (reputation.matches && reputation.matches.length) {
+      body += `
+        <div class="reputation-matches">
+          ${reputation.matches
+            .map(
+              (match) => `
+                <div class="reputation-match">
+                  <strong>${escapeHtml(safeText(match.threat_type))}</strong>
+                  <span class="mono">${escapeHtml(safeText(match.platform_type))}</span>
+                  <p>${escapeHtml(safeText(match.url))}</p>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+      `;
+    }
+    body += `<div class="analysis-note">A clean reputation response is not proof of safety. If the provider is unavailable, the result is shown as unavailable, not clean. No reputation result is fabricated.</div>`;
+    const summary =
+      reputation.status === "malicious"
+        ? "Threat match found"
+        : reputation.status === "clean"
+        ? "No match reported"
+        : humanReputationStatus(reputation.status);
+    return urlPanel("06", "Threat intelligence", summary, body);
+  }
+
+  function renderUrlResult(container, result) {
+    const sections = result.sections || {};
+    const domain = sections.domain || {};
+    const dns = sections.dns || {};
+    const reachability = sections.reachability || {};
+    const https = sections.https || {};
+    const cert = sections.certificate || {};
+    const inspection = sections.inspection || {};
+    const headers = sections.security_headers || {};
+    const reputation = sections.reputation || {};
+    const similarity = sections.similarity || {};
+    const findings = Array.isArray(result.findings) ? result.findings : [];
+    const precautions = Array.isArray(result.precautions) ? result.precautions : [];
+    const candidates = Array.isArray(similarity.candidates) ? similarity.candidates : [];
+    const highFindings = findings.filter((item) => ["high", "critical"].includes(item.risk_level)).length;
+
+    const summary = `
+      <div class="url-summary-grid">
+        ${summaryTile(
+          "Domain",
+          domain.registrable_domain || domain.host || "—",
+          similarity.is_official ? "low" : "unknown",
+          similarity.is_official ? "Official brand domain" : "No official-brand match"
+        )}
+        ${summaryTile("DNS", humanDnsStatus(dns.status), statusTone(dns.status), `${(dns.a || []).length} A · ${(dns.aaaa || []).length} AAAA`)}
+        ${summaryTile(
+          "Website",
+          humanReachStatus(reachability.status),
+          statusTone(reachability.status),
+          reachability.http_status != null ? `HTTP ${reachability.http_status}` : "No HTTP response"
+        )}
+        ${summaryTile(
+          "HTTPS",
+          https.available === true ? "Available" : https.available === false ? "Unavailable" : "Not verified",
+          https.available === true ? "low" : https.available === false ? "medium" : "unknown",
+          cert.valid === true ? "Certificate valid" : cert.checked ? "Certificate issue" : "Certificate not checked"
+        )}
+        ${summaryTile(
+          "Reputation",
+          humanReputationStatus(reputation.status),
+          statusTone(reputation.status),
+          reputation.provider || "Optional provider"
+        )}
+        ${summaryTile(
+          "Findings",
+          `${findings.length} total`,
+          highFindings ? "high" : "unknown",
+          highFindings ? `${highFindings} high or critical` : "No high-risk findings"
+        )}
+      </div>
+    `;
+
+    container.innerHTML = `
+      <span class="scan-sweep" aria-hidden="true"></span>
+      ${renderScoreHeader(result)}
+      <div class="url-verdict-copy">
+        <p class="url-verdict-line">${escapeHtml(result.verdict || riskHeadline(result.classification))}</p>
+        <p>${escapeHtml(result.explanation || "")}</p>
+        <div class="verdict-tags mono">
+          <span>SCAN ${escapeHtml(String(result.scan_status || "unknown").toUpperCase())}</span>
+          <span>CONFIDENCE ${escapeHtml(String(result.confidence || "limited").toUpperCase())}</span>
+          <span>${escapeHtml(String(domain.scheme || "").toUpperCase())}://${escapeHtml(safeText(domain.host))}</span>
+          ${candidates.length ? `<span>${escapeHtml(String(candidates.length))} SIMILARITY MATCH(ES)</span>` : ""}
+        </div>
+      </div>
+      ${summary}
+      ${renderSimilarityPanel(similarity)}
+      ${renderNetworkStatusPanel(dns, reachability)}
+      ${renderHttpsPanel(https, cert)}
+      ${renderInspectionPanel(inspection)}
+      ${renderHeaderPanel(headers)}
+      ${renderReputationPanel(reputation)}
+      ${urlPanel(
+        "07",
+        "Detailed findings",
+        `${findings.length} finding(s) · ${highFindings} high or critical`,
+        renderFindingsByCategory(findings),
+        true
+      )}
+      ${renderPrecautions(precautions)}
+      <div class="result-meta">
+        <span>HOST ${escapeHtml(safeText(domain.host))}</span>
+        <span>SCHEME ${escapeHtml(String(domain.scheme || "").toUpperCase())}</span>
+        <span>PORT ${escapeHtml(String(domain.port ?? "—"))}</span>
+        <span>DNS ${escapeHtml(humanDnsStatus(dns.status).toUpperCase())}</span>
+        <span>LIVE ${escapeHtml(String(result.meta && result.meta.live_inspection ? "YES" : "NO"))}</span>
+        <span>REPUTATION ${escapeHtml(humanReputationStatus(reputation.status).toUpperCase())}</span>
+      </div>
+    `;
   }
 
   function shortIp(value) {
@@ -747,11 +1312,11 @@
 
     setBusy(urlSubmit, true);
     urlSubmit.dataset.loadingText = "Analysing";
-    renderLoading(urlResult, "Parsing URL structure");
+    renderLoading(urlResult, "Validating domain and inspecting safely");
 
     try {
       const data = await postJson("/api/analyze/url", { url });
-      renderTextResult(urlResult, data.result, "url");
+      renderUrlResult(urlResult, data.result);
       loadStats();
     } catch (error) {
       renderError(urlResult, error.message);

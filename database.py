@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -30,6 +31,8 @@ def init_db() -> None:
                     classification TEXT NOT NULL,
                     summary TEXT NOT NULL,
                     anomalous_events INTEGER NOT NULL DEFAULT 0,
+                    scan_status TEXT NOT NULL DEFAULT 'completed',
+                    findings_json TEXT NOT NULL DEFAULT '[]',
                     created_at TEXT NOT NULL
                 )
                 """
@@ -37,8 +40,50 @@ def init_db() -> None:
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_analyses_created ON analyses(created_at DESC)"
             )
+            _migrate_columns(connection)
     finally:
         connection.close()
+
+
+def _migrate_columns(connection: sqlite3.Connection) -> None:
+    """Add new columns to databases created by earlier versions."""
+    columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(analyses)").fetchall()
+    }
+    if "scan_status" not in columns:
+        connection.execute(
+            "ALTER TABLE analyses ADD COLUMN scan_status TEXT NOT NULL DEFAULT 'completed'"
+        )
+    if "findings_json" not in columns:
+        connection.execute(
+            "ALTER TABLE analyses ADD COLUMN findings_json TEXT NOT NULL DEFAULT '[]'"
+        )
+
+
+def _finding_records(result: dict) -> list[dict]:
+    """Store explainable findings without evidence or volatile content.
+
+    Evidence is intentionally excluded so that no page content, cookie values
+    or authentication material is persisted.
+    """
+    records: list[dict] = []
+    findings = result.get("findings")
+    if not isinstance(findings, list):
+        return records
+    for finding in findings[:60]:
+        if not isinstance(finding, dict):
+            continue
+        records.append(
+            {
+                "category": str(finding.get("category", ""))[:40],
+                "check": str(finding.get("check", ""))[:120],
+                "result": str(finding.get("result", ""))[:160],
+                "risk_level": str(finding.get("risk_level", "info"))[:20],
+                "reason": " ".join(str(finding.get("reason", "")).split())[:400],
+                "action": " ".join(str(finding.get("action", "")).split())[:300],
+            }
+        )
+    return records
 
 
 def record_analysis(module: str, input_preview: str, result: dict) -> int:
@@ -52,6 +97,8 @@ def record_analysis(module: str, input_preview: str, result: dict) -> int:
 
     anomalous = int(result.get("anomalous_events", 0) or 0)
     created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    scan_status = str(result.get("scan_status") or "completed")[:40]
+    findings_json = json.dumps(_finding_records(result), ensure_ascii=False)
 
     connection = _connect()
     try:
@@ -60,8 +107,8 @@ def record_analysis(module: str, input_preview: str, result: dict) -> int:
                 """
                 INSERT INTO analyses
                     (module, input_preview, risk_score, classification, summary,
-                     anomalous_events, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                     anomalous_events, scan_status, findings_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     module,
@@ -70,6 +117,8 @@ def record_analysis(module: str, input_preview: str, result: dict) -> int:
                     str(result.get("classification", "Safe")),
                     summary,
                     anomalous,
+                    scan_status,
+                    findings_json,
                     created_at,
                 ),
             )
@@ -85,7 +134,7 @@ def get_recent(limit: int = 8) -> list[dict]:
         rows = connection.execute(
             """
             SELECT id, module, input_preview, risk_score, classification,
-                   summary, anomalous_events, created_at
+                   summary, anomalous_events, scan_status, created_at
             FROM analyses
             ORDER BY id DESC
             LIMIT ?
@@ -106,8 +155,19 @@ def _overall_status(total: int, recent: list[dict]) -> dict:
         }
 
     recent_sample = recent[:10]
-    high = sum(1 for item in recent_sample if item["classification"] == "High Risk")
-    suspicious = sum(1 for item in recent_sample if item["classification"] == "Suspicious")
+    high = sum(
+        1
+        for item in recent_sample
+        if item["classification"] in {"High Risk", "Critical Risk"}
+    )
+    suspicious = sum(
+        1
+        for item in recent_sample
+        if item["classification"] in {"Suspicious", "Medium Risk"}
+    )
+    unknown = sum(
+        1 for item in recent_sample if item["classification"] == "Unknown"
+    )
     anomalies = sum(int(item["anomalous_events"] or 0) for item in recent_sample)
 
     if high:
@@ -120,12 +180,24 @@ def _overall_status(total: int, recent: list[dict]) -> dict:
             ),
         }
     if suspicious or anomalies:
+        detail = (
+            f"{suspicious} suspicious/medium-risk finding(s) and {anomalies} "
+            "network anomaly event(s) in recent analyses."
+        )
+        if unknown:
+            detail += f" {unknown} scan(s) had insufficient information."
         return {
             "label": "Guarded",
             "level": "medium",
+            "detail": detail,
+        }
+    if unknown:
+        return {
+            "label": "Unknown",
+            "level": "neutral",
             "detail": (
-                f"{suspicious} suspicious finding(s) and {anomalies} network "
-                "anomaly event(s) in recent analyses."
+                f"{unknown} recent scan(s) could not gather enough information. "
+                "No high-risk findings in the latest analyses."
             ),
         }
     return {
@@ -143,10 +215,10 @@ def get_stats() -> dict:
     try:
         total = connection.execute("SELECT COUNT(*) FROM analyses").fetchone()[0]
         threats = connection.execute(
-            "SELECT COUNT(*) FROM analyses WHERE classification = 'High Risk'"
+            "SELECT COUNT(*) FROM analyses WHERE classification IN ('High Risk', 'Critical Risk')"
         ).fetchone()[0]
         suspicious = connection.execute(
-            "SELECT COUNT(*) FROM analyses WHERE classification = 'Suspicious'"
+            "SELECT COUNT(*) FROM analyses WHERE classification IN ('Suspicious', 'Medium Risk')"
         ).fetchone()[0]
         anomalies = connection.execute(
             "SELECT COALESCE(SUM(anomalous_events), 0) FROM analyses"
