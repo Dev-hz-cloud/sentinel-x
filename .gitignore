@@ -1,0 +1,49 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# Packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Local runtime database (created automatically on first run)
+sentinel.db
+sentinel.db-journal
+sentinel.db-wal
+sentinel.db-shm
+*.sqlite
+*.sqlite3
+
+# Secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+*.crt
+secrets.json
+credentials.json
+
+# Logs
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~

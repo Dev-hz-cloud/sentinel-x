@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" fill="none">
+  <defs>
+    <linearGradient id="palmFade" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#121212" stop-opacity=".15"/>
+      <stop offset=".55" stop-color="#101010" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#101010"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Left foreground palm -->
+  <g>
+    <path d="M36 420C61 350 80 281 124 194L140 186C112 280 99 350 86 420Z" fill="#151515" stroke="#353535" stroke-opacity=".7"/>
+    <g stroke="#151515" stroke-width="7" stroke-linecap="round">
+      <path d="M136 190C104 164 70 158 34 172"/>
+      <path d="M136 190C112 152 118 112 142 82"/>
+      <path d="M136 190C158 152 192 140 228 148"/>
+      <path d="M136 190C166 174 202 182 228 208"/>
+      <path d="M136 190C106 198 82 218 68 248"/>
+      <path d="M136 190C124 216 102 234 74 244"/>
+      <path d="M136 190C144 222 136 252 116 276"/>
+    </g>
+    <g stroke="#404040" stroke-width="1" opacity=".55" stroke-linecap="round">
+      <path d="M136 190C104 164 70 158 34 172"/>
+      <path d="M136 190C112 152 118 112 142 82"/>
+      <path d="M136 190C158 152 192 140 228 148"/>
+      <path d="M136 190C166 174 202 182 228 208"/>
+      <path d="M136 190C106 198 82 218 68 248"/>
+      <path d="M136 190C124 216 102 234 74 244"/>
+    </g>
+    <g fill="#151515" stroke="#353535" stroke-opacity=".5">
+      <circle cx="128" cy="194" r="5"/>
+      <circle cx="143" cy="198" r="4.4"/>
+      <circle cx="136" cy="205" r="3.8"/>
+    </g>
+    <g fill="#D629CF" opacity=".22">
+      <circle cx="228" cy="148" r="1.2"/>
+      <circle cx="34" cy="172" r="1"/>
+    </g>
+  </g>
+
+  <!-- Small mid palm -->
+  <g opacity=".82">
+    <path d="M1190 420C1204 374 1213 330 1236 286L1248 282C1232 330 1225 376 1218 420Z" fill="#111111" stroke="#2d2d2d" stroke-opacity=".6"/>
+    <g stroke="#111111" stroke-width="4.5" stroke-linecap="round">
+      <path d="M1244 288C1225 270 1200 266 1177 275"/>
+      <path d="M1244 288C1236 263 1248 240 1266 225"/>
+      <path d="M1244 288C1266 269 1290 270 1308 286"/>
+      <path d="M1244 288C1222 292 1205 306 1196 326"/>
+      <path d="M1244 288C1258 304 1262 326 1252 344"/>
+      <path d="M1244 288C1226 282 1208 284 1192 294"/>
+    </g>
+    <g stroke="#303030" stroke-width=".8" opacity=".45" stroke-linecap="round">
+      <path d="M1244 288C1225 270 1200 266 1177 275"/>
+      <path d="M1244 288C1236 263 1248 240 1266 225"/>
+      <path d="M1244 288C1266 269 1290 270 1308 286"/>
+      <path d="M1244 288C1222 292 1205 306 1196 326"/>
+    </g>
+  </g>
+
+  <!-- Right foreground palm -->
+  <g>
+    <path d="M1512 420C1491 345 1470 251 1404 145L1390 136C1450 246 1470 344 1490 420Z" fill="#151515" stroke="#353535" stroke-opacity=".7"/>
+    <g stroke="#151515" stroke-width="8" stroke-linecap="round">
+      <path d="M1398 142C1358 108 1308 102 1260 124"/>
+      <path d="M1398 142C1382 96 1398 50 1430 24"/>
+      <path d="M1398 142C1428 96 1468 76 1512 84"/>
+      <path d="M1398 142C1438 136 1482 152 1512 184"/>
+      <path d="M1398 142C1364 160 1344 194 1338 230"/>
+      <path d="M1398 142C1380 178 1346 200 1308 208"/>
+      <path d="M1398 142C1416 176 1420 212 1406 248"/>
+    </g>
+    <g stroke="#404040" stroke-width="1" opacity=".6" stroke-linecap="round">
+      <path d="M1398 142C1358 108 1308 102 1260 124"/>
+      <path d="M1398 142C1382 96 1398 50 1430 24"/>
+      <path d="M1398 142C1428 96 1468 76 1512 84"/>
+      <path d="M1398 142C1438 136 1482 152 1512 184"/>
+      <path d="M1398 142C1364 160 1344 194 1338 230"/>
+      <path d="M1398 142C1380 178 1346 200 1308 208"/>
+    </g>
+    <g fill="#151515" stroke="#353535" stroke-opacity=".5">
+      <circle cx="1390" cy="148" r="5.6"/>
+      <circle cx="1405" cy="151" r="4.8"/>
+      <circle cx="1398" cy="159" r="4.2"/>
+    </g>
+    <path d="M1428 96C1468 76 1512 84 1512 84" stroke="#D629CF" stroke-opacity=".26" stroke-width="1.2" stroke-linecap="round"/>
+    <g fill="#D629CF" opacity=".3">
+      <circle cx="1430" cy="24" r="1.2"/>
+      <circle cx="1512" cy="184" r="1"/>
+    </g>
+  </g>
+
+  <!-- Foreground ground plane -->
+  <path d="M0 404C188 394 338 401 506 398C726 394 916 405 1120 400C1300 396 1460 399 1600 408V420H0Z" fill="url(#palmFade)"/>
+</svg>

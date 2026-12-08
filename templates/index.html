@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SENTINEL X — local rule-based phishing, URL and network anomaly detection.">
+  <title>SENTINEL X — Digital Threat Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="brand-text">
+          <h1>SENTINEL<span>X</span></h1>
+          <p>Digital threat detection</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="pill"><i class="pill-dot"></i> Local engine</span>
+        <span class="mono clock" id="clock">--:--:--</span>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Application modules">
+      <button class="tab is-active" type="button" data-view="dashboard">
+        <span class="tab-index mono">01</span> Dashboard
+      </button>
+      <button class="tab" type="button" data-view="message">
+        <span class="tab-index mono">02</span> Message scan
+      </button>
+      <button class="tab" type="button" data-view="url">
+        <span class="tab-index mono">03</span> URL analysis
+      </button>
+      <button class="tab" type="button" data-view="network">
+        <span class="tab-index mono">04</span> Network logs
+      </button>
+    </nav>
+
+    <main>
+      <section class="view is-active" id="view-dashboard" aria-labelledby="dashboard-title">
+        <h2 class="sr-only" id="dashboard-title">Security dashboard</h2>
+
+        <div class="status-banner level-neutral" id="status-banner">
+          <div class="hero-scene" aria-hidden="true">
+            <div class="hero-skyline"></div>
+            <div class="hero-palms"></div>
+            <div class="hero-haze"></div>
+            <div class="hero-reflection"></div>
+            <div class="hero-grain"></div>
+          </div>
+          <div class="hero-topline mono">
+            <span>SENTINEL CORE / 25.7617 N · 80.1918 W</span>
+            <span id="status-level">LOCAL</span>
+          </div>
+          <div class="hero-body">
+            <div class="status-orbit" aria-hidden="true">
+              <span class="status-dot"></span>
+            </div>
+            <div class="status-copy">
+              <p class="eyebrow">Overall security status</p>
+              <p class="status-label" id="status-label">Standby</p>
+              <p class="muted status-detail" id="status-detail">Loading local analysis history…</p>
+            </div>
+            <div class="sentinel-core" aria-hidden="true">
+              <canvas id="sentinel-globe"></canvas>
+              <div class="core-caption mono">
+                <span>ORBITAL SCAN</span>
+                <span class="core-live"><i></i> ACTIVE</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-footer mono">
+            <span><i class="micro-dot"></i> SECURE CHANNEL</span>
+            <span>ENCRYPTED / LOCAL</span>
+            <span class="status-side">SQLITE / OFFLINE</span>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <article class="stat-card">
+            <p class="stat-label">Total analyses</p>
+            <p class="stat-value" id="stat-total">—</p>
+            <p class="stat-sub">All modules</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label">Threats detected</p>
+            <p class="stat-value tone-high" id="stat-threats">—</p>
+            <p class="stat-sub">High-risk findings</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label">Network anomalies</p>
+            <p class="stat-value tone-medium" id="stat-anomalies">—</p>
+            <p class="stat-sub">Flagged log events</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label">Suspicious findings</p>
+            <p class="stat-value" id="stat-suspicious">—</p>
+            <p class="stat-sub">Needs review</p>
+          </article>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="card recent-card" aria-labelledby="recent-title">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Activity</p>
+                <h3 id="recent-title">Recent analyses</h3>
+              </div>
+              <span class="mono muted" id="history-count">0 entries</span>
+            </div>
+            <div class="activity-list" id="recent-list">
+              <div class="activity-empty muted">No analyses recorded yet.</div>
+            </div>
+          </section>
+
+          <section class="card quick-card" aria-labelledby="quick-title">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Quick actions</p>
+                <h3 id="quick-title">Run a scan</h3>
+              </div>
+            </div>
+            <div class="quick-actions">
+              <button class="quick-action" type="button" data-goto="message">
+                <span class="quick-icon mono">M</span>
+                <span class="quick-copy">
+                  <strong>Message &amp; phishing</strong>
+                  <small>Paste text or SMS</small>
+                </span>
+                <span class="quick-arrow mono">→</span>
+              </button>
+              <button class="quick-action" type="button" data-goto="url">
+                <span class="quick-icon mono">U</span>
+                <span class="quick-copy">
+                  <strong>URL analysis</strong>
+                  <small>Inspect link structure</small>
+                </span>
+                <span class="quick-arrow mono">→</span>
+              </button>
+              <button class="quick-action" type="button" data-goto="network">
+                <span class="quick-icon mono">N</span>
+                <span class="quick-copy">
+                  <strong>Network logs</strong>
+                  <small>CSV anomaly detection</small>
+                </span>
+                <span class="quick-arrow mono">→</span>
+              </button>
+            </div>
+            <div class="radar-module">
+              <div class="radar-dial" aria-hidden="true">
+                <span class="radar-sweep"></span>
+                <span class="radar-blip b1"></span>
+                <span class="radar-blip b2"></span>
+                <span class="radar-blip b3"></span>
+                <span class="radar-cross"></span>
+              </div>
+              <div class="radar-readout">
+                <div class="coverage-row">
+                  <span>Threat radar</span>
+                  <span class="mono">PASSIVE</span>
+                </div>
+                <svg class="waveform" viewBox="0 0 220 34" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="wave-base" d="M0 17H220"/>
+                  <path class="wave-line" d="M0 17L10 17L16 15L20 22L25 11L31 18L38 17L45 17L51 13L57 24L63 9L69 19L76 17L85 17L91 15L96 21L101 12L108 18L116 18L123 16L129 25L134 8L141 17L150 17L157 14L162 20L168 13L175 18L183 18L190 16L196 22L202 11L208 17L215 17L220 17"/>
+                  <path class="wave-accent" d="M0 17L46 17L52 13L58 25L64 9L70 19L76 17L130 17L136 7L142 18L149 17L196 17L202 22L209 11L220 17"/>
+                </svg>
+                <p class="footnote">All processing happens locally. No URLs are opened, no data leaves this machine.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-message" aria-labelledby="message-title">
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">Module 02 / Text analysis</p>
+            <h2 id="message-title">Message &amp; phishing detection</h2>
+            <p class="muted">Paste an email, SMS, chat message, or suspicious URL. The rule engine checks language, urgency, credential requests, financial lures, and embedded links.</p>
+          </div>
+          <span class="module-badge mono">RULE-BASED</span>
+        </div>
+
+        <div class="workbench">
+          <section class="card input-card">
+            <form id="message-form" novalidate>
+              <div class="field-head">
+                <label for="message-input">Message content</label>
+                <span class="mono muted"><span id="message-count">0</span> / 10000</span>
+              </div>
+              <textarea id="message-input" maxlength="10000" spellcheck="false"
+                placeholder="Paste the suspicious message here…&#10;&#10;Example: &quot;URGENT: Your account has been limited. Verify your password immediately…&quot;"></textarea>
+              <div class="form-row">
+                <button class="link-btn" type="button" data-sample="message">Load sample phishing message</button>
+                <button class="btn primary" type="submit" id="message-submit">
+                  <span>Analyse message</span>
+                </button>
+              </div>
+              <p class="field-note">Analysis is local and deterministic. Results are heuristic, not a guarantee.</p>
+            </form>
+          </section>
+
+          <section class="card result-card" id="message-result" aria-live="polite">
+            <div class="empty-state">
+              <span class="empty-mark mono">[ ]</span>
+              <p>Awaiting input</p>
+              <span class="muted">Paste a message and run the scan to see a risk score, indicators, and precautions.</span>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-url" aria-labelledby="url-title">
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">Module 03 / Link analysis</p>
+            <h2 id="url-title">URL threat analysis</h2>
+            <p class="muted">Inspect a link without opening it. The analyser checks host structure, obfuscation tricks, ports, schemes, and redirect patterns.</p>
+          </div>
+          <span class="module-badge mono">NO VISIT</span>
+        </div>
+
+        <div class="workbench">
+          <section class="card input-card">
+            <form id="url-form" novalidate>
+              <div class="field-head">
+                <label for="url-input">URL to inspect</label>
+                <span class="mono muted">MAX 2048</span>
+              </div>
+              <div class="url-field">
+                <span class="url-prefix mono">URL</span>
+                <input id="url-input" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                  maxlength="2048" placeholder="https://example.com/login?redirect=...">
+              </div>
+              <div class="form-row">
+                <button class="link-btn" type="button" data-sample="url">Load sample risky URL</button>
+                <button class="btn primary" type="submit" id="url-submit">
+                  <span>Analyse URL</span>
+                </button>
+              </div>
+              <p class="field-note">The URL is parsed as text only. It is never requested, resolved, or opened.</p>
+            </form>
+          </section>
+
+          <section class="card result-card" id="url-result" aria-live="polite">
+            <div class="empty-state">
+              <span class="empty-mark mono">[ ]</span>
+              <p>Awaiting input</p>
+              <span class="muted">Enter a URL to review structural risk indicators. No network request is made.</span>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-network" aria-labelledby="network-title">
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">Module 04 / Log analysis</p>
+            <h2 id="network-title">Network anomaly detection</h2>
+            <p class="muted">Upload an authorised CSV log or run the synthetic demo. The analyser looks for unusual volume, connection frequency, ports, and duration.</p>
+          </div>
+          <span class="module-badge mono">OFFLINE</span>
+        </div>
+
+        <div class="workbench">
+          <section class="card input-card">
+            <form id="network-form" novalidate>
+              <div class="field-head">
+                <label for="network-file">Network log (CSV)</label>
+                <span class="mono muted">MAX 2 MB</span>
+              </div>
+              <label class="dropzone" id="dropzone" for="network-file">
+                <input id="network-file" type="file" accept=".csv,text/csv" hidden>
+                <span class="drop-mark mono">CSV</span>
+                <span class="drop-title" id="drop-title">Choose a CSV file or drop it here</span>
+                <span class="drop-hint muted" id="drop-hint">source_ip, destination_port, bytes required · up to 5,000 rows</span>
+              </label>
+              <div class="form-row">
+                <button class="link-btn" type="button" id="sample-network-btn">Run synthetic demo log</button>
+                <button class="btn primary" type="submit" id="network-submit">
+                  <span>Analyse upload</span>
+                </button>
+              </div>
+              <div class="schema">
+                <span class="mono muted">EXPECTED COLUMNS</span>
+                <code>timestamp, source_ip, destination_ip, destination_port, protocol, bytes, duration</code>
+                <span class="muted">Destination IP, timestamp, protocol, and duration are optional. Invalid rows are skipped safely.</span>
+              </div>
+            </form>
+          </section>
+
+          <section class="card result-card" id="network-result" aria-live="polite">
+            <div class="empty-state">
+              <span class="empty-mark mono">[ ]</span>
+              <p>Awaiting input</p>
+              <span class="muted">Run the demo or upload a CSV log to see event totals, anomaly counts, and flagged rows.</span>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="mono">SENTINEL X / v1.0</span>
+      <span>Local rule-based detection. Heuristic results are not proof of compromise.</span>
+      <span class="mono">AUTHORISED LOGS ONLY</span>
+    </footer>
+  </div>
+
+  <div class="vice-gutter vice-gutter-left" aria-hidden="true">
+    <div class="vice-scene">
+      <div class="vice-sunset"></div>
+      <svg class="vice-svg" viewBox="0 0 240 760" preserveAspectRatio="xMidYMid meet" role="presentation">
+        <defs>
+          <radialGradient id="leftSunsetGradient" cx="50%" cy="100%" r="78%">
+            <stop offset="0" stop-color="#ffb45e" stop-opacity=".18"/>
+            <stop offset=".42" stop-color="#d629cf" stop-opacity=".1"/>
+            <stop offset="1" stop-color="#080808" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="leftRoadGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#202020"/>
+            <stop offset="1" stop-color="#0a0a0a"/>
+          </linearGradient>
+          <linearGradient id="leftLampBeam" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffb45e" stop-opacity=".14"/>
+            <stop offset="1" stop-color="#ffb45e" stop-opacity="0"/>
+          </linearGradient>
+          <g id="leftPalmShape">
+            <path d="M0 0C-4-46-10-92-18-136L-10-140C0-96 4-48 8 0Z" fill="#151515" stroke="#3b3b3b" stroke-opacity=".85"/>
+            <g stroke="#171717" stroke-width="6" stroke-linecap="round">
+              <path d="M-14-138C-46-164-78-172-108-158"/>
+              <path d="M-14-138C-34-174-28-212-6-238"/>
+              <path d="M-14-138C4-172 30-184 58-176"/>
+              <path d="M-14-138C10-152 38-144 58-122"/>
+              <path d="M-14-138C-40-130-60-110-70-84"/>
+              <path d="M-14-138C-24-112-44-94-66-86"/>
+              <path d="M-14-138C-8-108-14-80-30-52"/>
+            </g>
+            <g stroke="#484848" stroke-width="1" opacity=".7" stroke-linecap="round">
+              <path d="M-14-138C-46-164-78-172-108-158"/>
+              <path d="M-14-138C-34-174-28-212-6-238"/>
+              <path d="M-14-138C4-172 30-184 58-176"/>
+              <path d="M-14-138C10-152 38-144 58-122"/>
+              <path d="M-14-138C-40-130-60-110-70-84"/>
+              <path d="M-14-138C-24-112-44-94-66-86"/>
+            </g>
+            <g fill="#d629cf" opacity=".32">
+              <circle cx="58" cy="-176" r="1.2"/>
+              <circle cx="-108" cy="-158" r="1"/>
+              <circle cx="-6" cy="-238" r="1.1"/>
+            </g>
+          </g>
+        </defs>
+
+        <g class="vice-layer layer-back">
+          <rect width="240" height="760" fill="url(#leftSunsetGradient)"/>
+          <g class="vice-cloud cloud-a" fill="#5a5a5a" opacity=".12">
+            <path d="M-26 188c18-10 35-11 52-3 16-12 38-13 56-2 18-5 35-1 48 9-12 9-30 11-49 8-17 7-38 7-55 0-18 5-37 2-52-12Z"/>
+          </g>
+          <g class="vice-cloud cloud-b" fill="#464646" opacity=".1">
+            <path d="M126 132c13-7 28-7 42 1 12-7 28-5 39 4 10-2 20 1 27 8-11 6-24 7-38 4-12 5-27 4-39-1-10 3-22 1-31-5Z"/>
+          </g>
+          <g fill="#1b1b1b" opacity=".8">
+            <rect x="4" y="458" width="26" height="42"/>
+            <rect x="34" y="438" width="18" height="62"/>
+            <rect x="56" y="450" width="30" height="50"/>
+            <rect x="90" y="428" width="14" height="72"/>
+            <rect x="108" y="448" width="34" height="52"/>
+            <rect x="146" y="440" width="20" height="60"/>
+            <rect x="170" y="454" width="30" height="46"/>
+            <rect x="204" y="434" width="16" height="66"/>
+          </g>
+          <g class="city-lights" fill="#bdbdbd">
+            <circle class="city-light" cx="10" cy="466" r="1"/>
+            <circle class="city-light" cx="22" cy="476" r=".9" style="animation-delay:-1.6s"/>
+            <circle class="city-light" cx="42" cy="446" r="1" style="animation-delay:-3.2s"/>
+            <circle class="city-light" cx="64" cy="460" r=".8" style="animation-delay:-2.4s"/>
+            <circle class="city-light" cx="96" cy="438" r="1" style="animation-delay:-4.1s"/>
+            <circle class="city-light" cx="118" cy="456" r=".9" style="animation-delay:-.8s"/>
+            <circle class="city-light" cx="152" cy="450" r="1" style="animation-delay:-2.9s"/>
+            <circle class="city-light" cx="178" cy="462" r=".8" style="animation-delay:-3.7s"/>
+            <circle class="city-light" cx="212" cy="442" r="1" style="animation-delay:-1.2s"/>
+          </g>
+          <path d="M0 500H240" stroke="#2f2f2f"/>
+          <path d="M0 500H240" stroke="#d629cf" stroke-opacity=".12"/>
+        </g>
+
+        <g class="vice-layer layer-mid">
+          <path d="M44 704V426c0-22 16-38 38-38h8" fill="none" stroke="#3a3a3a" stroke-width="2"/>
+          <path d="M78 388H96" stroke="#4a4a4a" stroke-width="2"/>
+          <path d="M82 392L74 530H116Z" fill="url(#leftLampBeam)"/>
+          <circle class="lamp-glow" cx="96" cy="390" r="18" fill="#ffb45e" opacity=".08"/>
+          <circle class="lamp-bulb" cx="96" cy="390" r="2" fill="#f5f5f5"/>
+
+          <g class="vice-motel-sign">
+            <rect x="57" y="96" width="126" height="168" rx="3" fill="#0b0b0b" stroke="#525252"/>
+            <rect x="63" y="102" width="114" height="156" rx="2" fill="none" stroke="#2a2a2a"/>
+            <text x="120" y="143" text-anchor="middle" fill="#f5f5f5" font-family="monospace" font-size="30" font-weight="700" letter-spacing="2.5">MOTEL</text>
+            <text x="120" y="176" text-anchor="middle" fill="#d629cf" font-family="monospace" font-size="12" font-weight="700" letter-spacing="2.4">VACANCY</text>
+            <text x="120" y="196" text-anchor="middle" fill="#858585" font-family="monospace" font-size="8" letter-spacing="2">ROOMS · POOL</text>
+            <path d="M120 208V232M120 232L110 222M120 232L130 222" fill="none" stroke="#d629cf" stroke-width="2"/>
+            <g class="sign-bulbs" fill="#f5f5f5">
+              <circle cx="66" cy="106" r="1.2"/>
+              <circle cx="120" cy="106" r="1.2" style="animation-delay:-1s"/>
+              <circle cx="174" cy="106" r="1.2" style="animation-delay:-2s"/>
+              <circle cx="174" cy="160" r="1.2" style="animation-delay:-3s"/>
+              <circle cx="174" cy="214" r="1.2" style="animation-delay:-4s"/>
+              <circle cx="120" cy="254" r="1.2" style="animation-delay:-2.5s"/>
+              <circle cx="66" cy="214" r="1.2" style="animation-delay:-1.4s"/>
+              <circle cx="66" cy="160" r="1.2" style="animation-delay:-3.6s"/>
+            </g>
+          </g>
+          <rect x="116" y="264" width="8" height="326" fill="#202020" stroke="#3d3d3d"/>
+          <path d="M96 584L116 540M144 584L124 540" stroke="#2e2e2e"/>
+
+          <path d="M28 704V604h118v100Z" fill="#0b0b0b" stroke="#2d2d2d"/>
+          <path d="M24 606H150" stroke="#494949"/>
+          <path d="M28 618H146" stroke="#d629cf" stroke-opacity=".16"/>
+          <g fill="#dedede" opacity=".5">
+            <rect x="42" y="628" width="10" height="13"/>
+            <rect x="60" y="628" width="10" height="13"/>
+            <rect x="78" y="628" width="10" height="13"/>
+            <rect x="118" y="628" width="10" height="13"/>
+            <rect x="136" y="628" width="7" height="13"/>
+          </g>
+          <rect x="96" y="654" width="22" height="50" fill="#141414" stroke="#343434"/>
+          <rect x="32" y="680" width="30" height="24" fill="#101010" stroke="#2c2c2c"/>
+
+          <g transform="translate(208 690) scale(.78)" opacity=".62">
+            <g class="vice-palm palm-back"><use href="#leftPalmShape"/></g>
+          </g>
+          <g transform="translate(34 690) scale(.62)" opacity=".5">
+            <g class="vice-palm palm-mid"><use href="#leftPalmShape"/></g>
+          </g>
+        </g>
+
+        <g class="vice-layer layer-front">
+          <rect y="704" width="240" height="56" fill="url(#leftRoadGradient)"/>
+          <path d="M0 704H240" stroke="#333"/>
+          <g stroke="#d629cf" opacity=".2">
+            <path d="M18 724H76"/>
+            <path d="M98 734H156"/>
+            <path d="M178 718H224"/>
+          </g>
+          <g transform="translate(38 744) scale(1.04)">
+            <g class="vice-palm palm-front"><use href="#leftPalmShape"/></g>
+          </g>
+          <g transform="translate(224 748) scale(.86)">
+            <g class="vice-palm palm-front palm-late"><use href="#leftPalmShape"/></g>
+          </g>
+        </g>
+      </svg>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+    </div>
+  </div>
+
+  <div class="vice-gutter vice-gutter-right" aria-hidden="true">
+    <div class="vice-scene">
+      <div class="vice-sunset"></div>
+      <svg class="vice-svg" viewBox="0 0 260 760" preserveAspectRatio="xMidYMid meet" role="presentation">
+        <defs>
+          <radialGradient id="rightSunsetGradient" cx="52%" cy="100%" r="76%">
+            <stop offset="0" stop-color="#ffb45e" stop-opacity=".18"/>
+            <stop offset=".4" stop-color="#d629cf" stop-opacity=".1"/>
+            <stop offset="1" stop-color="#080808" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="rightRoadGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#242424"/>
+            <stop offset=".45" stop-color="#141414"/>
+            <stop offset="1" stop-color="#090909"/>
+          </linearGradient>
+          <linearGradient id="viceBeam" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0" stop-color="#ffd2a1" stop-opacity=".2"/>
+            <stop offset="1" stop-color="#ffd2a1" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="viceBlur" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.4"/>
+          </filter>
+          <g id="leftPalmShapeSmall">
+            <path d="M0 0C-4-46-10-92-18-136L-10-140C0-96 4-48 8 0Z" fill="#151515" stroke="#3b3b3b" stroke-opacity=".85"/>
+            <g stroke="#171717" stroke-width="6" stroke-linecap="round">
+              <path d="M-14-138C-46-164-78-172-108-158"/>
+              <path d="M-14-138C-34-174-28-212-6-238"/>
+              <path d="M-14-138C4-172 30-184 58-176"/>
+              <path d="M-14-138C10-152 38-144 58-122"/>
+              <path d="M-14-138C-40-130-60-110-70-84"/>
+              <path d="M-14-138C-24-112-44-94-66-86"/>
+              <path d="M-14-138C-8-108-14-80-30-52"/>
+            </g>
+            <g stroke="#484848" stroke-width="1" opacity=".7" stroke-linecap="round">
+              <path d="M-14-138C-46-164-78-172-108-158"/>
+              <path d="M-14-138C-34-174-28-212-6-238"/>
+              <path d="M-14-138C4-172 30-184 58-176"/>
+              <path d="M-14-138C10-152 38-144 58-122"/>
+              <path d="M-14-138C-40-130-60-110-70-84"/>
+              <path d="M-14-138C-24-112-44-94-66-86"/>
+            </g>
+            <g fill="#d629cf" opacity=".32">
+              <circle cx="58" cy="-176" r="1.2"/>
+              <circle cx="-108" cy="-158" r="1"/>
+              <circle cx="-6" cy="-238" r="1.1"/>
+            </g>
+          </g>
+          <g id="viceSportsCar">
+            <path d="M4 48L10 33C16 22 28 14 48 11L112 10C126 10 138 14 148 21L162 27C182 31 192 39 196 50L194 59L174 61L166 66L143 66L136 61L66 61L58 66L35 66L28 61L6 59Z" fill="#0a0a0a" stroke="#d0d0d0" stroke-width="1.4"/>
+            <path d="M50 21L62 14L102 14C113 14 122 18 130 24Z" fill="#050505" stroke="#6a6a6a"/>
+            <path d="M12 37C30 28 46 24 66 22" fill="none" stroke="#555"/>
+            <path d="M164 27L178 20L182 22L171 31" fill="none" stroke="#e5e5e5" stroke-width="1.4"/>
+            <path d="M186 39L194 41" stroke="#d629cf" stroke-width="2"/>
+            <path d="M6 41H22L20 47H8Z" fill="#f5f5f5"/>
+            <rect x="4" y="43" width="10" height="3" rx="1" fill="#ffcb92" class="headlight-lamp"/>
+            <circle cx="52" cy="61" r="12" fill="#050505" stroke="#c8c8c8" stroke-width="2"/>
+            <circle cx="52" cy="61" r="4.8" fill="#161616" stroke="#666"/>
+            <circle cx="153" cy="61" r="12" fill="#050505" stroke="#c8c8c8" stroke-width="2"/>
+            <circle cx="153" cy="61" r="4.8" fill="#161616" stroke="#666"/>
+            <path d="M30 50H176" stroke="#2b2b2b"/>
+          </g>
+        </defs>
+
+        <g class="vice-layer layer-back">
+          <rect width="260" height="760" fill="url(#rightSunsetGradient)"/>
+          <g class="vice-cloud cloud-a" fill="#5a5a5a" opacity=".12">
+            <path d="M12 148c17-9 33-9 48-1 15-10 35-10 51 0 15-4 31 0 42 9-11 8-27 9-44 6-15 6-34 5-49-1-16 4-33 1-48-13Z"/>
+          </g>
+          <g class="vice-cloud cloud-b" fill="#464646" opacity=".1">
+            <path d="M152 238c12-6 26-6 38 1 11-6 25-4 35 4 9-1 18 2 24 8-10 5-22 6-34 3-11 4-24 3-35-2-9 3-20 1-28-4Z"/>
+          </g>
+          <g fill="#1d1d1d" opacity=".85">
+            <rect x="8" y="462" width="28" height="50"/>
+            <rect x="40" y="438" width="18" height="74"/>
+            <rect x="62" y="454" width="30" height="58"/>
+            <rect x="96" y="424" width="16" height="88"/>
+            <rect x="116" y="448" width="36" height="64"/>
+            <rect x="156" y="432" width="22" height="80"/>
+            <rect x="182" y="458" width="30" height="54"/>
+            <rect x="216" y="440" width="18" height="72"/>
+            <rect x="238" y="462" width="18" height="50"/>
+          </g>
+          <g class="city-lights" fill="#bdbdbd">
+            <circle class="city-light" cx="16" cy="470" r="1"/>
+            <circle class="city-light" cx="48" cy="448" r=".9" style="animation-delay:-1.3s"/>
+            <circle class="city-light" cx="72" cy="464" r=".8" style="animation-delay:-3.1s"/>
+            <circle class="city-light" cx="103" cy="434" r="1" style="animation-delay:-2.2s"/>
+            <circle class="city-light" cx="126" cy="458" r=".9" style="animation-delay:-4s"/>
+            <circle class="city-light" cx="164" cy="442" r="1" style="animation-delay:-.9s"/>
+            <circle class="city-light" cx="192" cy="468" r=".8" style="animation-delay:-2.8s"/>
+            <circle class="city-light" cx="224" cy="450" r="1" style="animation-delay:-3.8s"/>
+            <circle class="city-light" cx="246" cy="470" r=".9" style="animation-delay:-1.7s"/>
+          </g>
+          <path d="M0 512H260" stroke="#303030"/>
+          <path d="M0 512H260" stroke="#d629cf" stroke-opacity=".13"/>
+        </g>
+
+        <g class="vice-layer layer-mid">
+          <path d="M38 706V386c0-20 16-34 36-34h8" fill="none" stroke="#3a3a3a" stroke-width="2"/>
+          <path d="M74 348H92" stroke="#4a4a4a" stroke-width="2"/>
+          <circle class="lamp-glow" cx="92" cy="350" r="18" fill="#ffb45e" opacity=".08"/>
+          <circle class="lamp-bulb" cx="92" cy="350" r="2" fill="#f5f5f5"/>
+
+          <g class="vice-billboard" transform="translate(48 92)">
+            <rect width="164" height="106" fill="#0b0b0b" stroke="#4d4d4d"/>
+            <rect x="5" y="5" width="154" height="96" fill="none" stroke="#282828"/>
+            <text x="82" y="48" text-anchor="middle" fill="#f5f5f5" font-family="monospace" font-size="35" font-weight="700" letter-spacing="7">VICE</text>
+            <text x="82" y="68" text-anchor="middle" fill="#858585" font-family="monospace" font-size="10" letter-spacing="4">BEACH</text>
+            <path d="M34 78H130" stroke="#d629cf"/>
+            <text x="82" y="91" text-anchor="middle" fill="#d629cf" font-family="monospace" font-size="7" letter-spacing="2.4">SUNSET COAST</text>
+            <g class="sign-bulbs" fill="#f5f5f5">
+              <circle cx="9" cy="9" r="1.2"/>
+              <circle cx="155" cy="9" r="1.2" style="animation-delay:-1.2s"/>
+              <circle cx="155" cy="97" r="1.2" style="animation-delay:-2.5s"/>
+              <circle cx="9" cy="97" r="1.2" style="animation-delay:-3.4s"/>
+            </g>
+          </g>
+          <rect x="102" y="198" width="6" height="82" fill="#232323" stroke="#3a3a3a"/>
+          <rect x="152" y="198" width="6" height="82" fill="#232323" stroke="#3a3a3a"/>
+
+          <g class="vice-street-sign" transform="translate(158 260)">
+            <rect width="88" height="28" rx="2" fill="#0c0c0c" stroke="#4f4f4f"/>
+            <text x="44" y="18" text-anchor="middle" fill="#ededed" font-family="monospace" font-size="9" letter-spacing="1.5">OCEAN DR</text>
+            <circle cx="8" cy="14" r="1.3" fill="#d629cf"/>
+          </g>
+          <rect x="199" y="288" width="4" height="128" fill="#2c2c2c"/>
+
+          <g transform="translate(52 704) scale(.78)" opacity=".6">
+            <g class="vice-palm palm-back"><use href="#leftPalmShapeSmall"/></g>
+          </g>
+          <g transform="translate(220 698) scale(.68)" opacity=".52">
+            <g class="vice-palm palm-mid"><use href="#leftPalmShapeSmall"/></g>
+          </g>
+        </g>
+
+        <g class="vice-layer layer-front">
+          <rect y="590" width="260" height="170" fill="url(#rightRoadGradient)"/>
+          <path d="M0 590H260" stroke="#3c3c3c"/>
+          <path d="M0 622H260" stroke="#262626" stroke-dasharray="26 18"/>
+          <path d="M0 668H260" stroke="#1d1d1d"/>
+          <path class="vice-headlight-beam" d="M30 550L-34 516L-8 579Z" fill="url(#viceBeam)"/>
+          <g transform="translate(30 520)"><use href="#viceSportsCar"/></g>
+          <g class="vice-car-reflection" transform="translate(30 616) scale(1 -0.5)" opacity=".18" filter="url(#viceBlur)"><use href="#viceSportsCar"/></g>
+          <g stroke="#d629cf" opacity=".24">
+            <path d="M18 630H84"/>
+            <path d="M112 646H180"/>
+            <path d="M198 626H246"/>
+          </g>
+          <path d="M0 690H260" stroke="#181818"/>
+          <g transform="translate(28 746) scale(.94)">
+            <g class="vice-palm palm-front"><use href="#leftPalmShapeSmall"/></g>
+          </g>
+          <g transform="translate(238 750) scale(.82)">
+            <g class="vice-palm palm-front palm-late"><use href="#leftPalmShapeSmall"/></g>
+          </g>
+        </g>
+      </svg>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+      <span class="vice-particle"></span>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
